@@ -16,7 +16,7 @@ Beautiful birthday invites for little humans.
 - Settings: guest-list visibility
 - AI poster artwork inspired by the party theme (original art only)
 - Public invite pages at `/i/[slug]`
-- Guest RSVP via US phone OTP (Twilio via Supabase)
+- Guest RSVP by email, with a private update link in a confirmation email
 
 ## Local setup
 
@@ -28,18 +28,22 @@ cp .env.example .env.local
 
 2. Create a Supabase project and paste URL + anon + service role keys into `.env.local`.
 
-3. In the Supabase SQL editor, run [`supabase/migrations/001_initial.sql`](supabase/migrations/001_initial.sql). If you already ran that file and saving a draft returns **permission denied for table events**, also run [`supabase/migrations/002_grants.sql`](supabase/migrations/002_grants.sql).
+3. In the Supabase SQL editor, run [`supabase/migrations/001_initial.sql`](supabase/migrations/001_initial.sql) once on a new project.
 
 4. Enable Auth providers in Supabase:
    - **Google** OAuth (add authorized redirect `https://YOUR_PROJECT.supabase.co/auth/v1/callback`)
-   - **Phone** with Twilio or Twilio Verify (US numbers)
-   - Redirect URLs: `http://localhost:3002/auth/callback`
+   - Redirect URLs (Authentication → URL Configuration), one per line:
+     `http://localhost:3002/auth/callback`
+     `https://tiny-bash.com/auth/callback`
+     Site URL can stay `https://tiny-bash.com`. Localhost must be listed or Google login sends you to production.
 
 5. Add an OpenAI API key with Images access.
 
 6. For address autocomplete, add `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` from Google Cloud. Enable **Maps JavaScript API** and **Places API (New)**. Restrict the key to `http://localhost:3002/*`.
 
-7. Install and run:
+7. For RSVP confirmation emails, add `RESEND_API_KEY` and `RESEND_FROM` (a verified Resend sender). RSVPs still save without it; guests just won’t get the update link by email.
+
+8. Install and run:
 
 ```bash
 npm install
@@ -55,7 +59,7 @@ Open [http://localhost:3002](http://localhost:3002). TinyBash uses port 3002 so 
 | `npm run dev` | Local development |
 | `npm run build` | Production build |
 | `npm run lint` | ESLint |
-| `npm test` | Unit tests (phone, artwork prompts, times, RSVP limits) |
+| `npm test` | Unit tests (artwork prompts, times, RSVP limits) |
 
 ## Deploy to Vercel
 
@@ -72,9 +76,9 @@ Open [http://localhost:3002](http://localhost:3002). TinyBash uses port 3002 so 
 3. In AWS Route 53, keep your hosted zone authoritative and create:
    - Apex: `A` / alias record to the value Vercel shows (often `76.76.21.21`, confirm for your project)
    - `www`: `CNAME` to the Vercel target shown in the dashboard
-4. Wait for DNS propagation, then confirm HTTPS and that Google / phone auth callbacks use the custom domain.
+4. Wait for DNS propagation, then confirm HTTPS and that Google / magic-link callbacks use the custom domain.
 
-Domain purchase and Twilio / OpenAI / Supabase credentials are provided by you at launch time.
+Domain purchase and Resend / OpenAI / Supabase credentials are provided by you at launch time.
 
 ## Artwork policy
 

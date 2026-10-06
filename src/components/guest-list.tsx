@@ -1,13 +1,15 @@
 import type { Rsvp } from "@/lib/database.types";
 
-type Guest = Rsvp & { attendees: { name: string }[] };
+function partySize(g: Rsvp & { attendees?: { name: string }[] }) {
+  return g.party_size ?? (1 + (g.attendees?.length ?? 0));
+}
 
 export function GuestList({
   guests,
   canView,
   reason,
 }: {
-  guests: Guest[];
+  guests: (Rsvp & { attendees?: { name: string }[] })[];
   canView: boolean;
   reason?: string;
 }) {
@@ -24,12 +26,13 @@ export function GuestList({
 
   const yes = guests.filter((g) => g.response === "yes");
   const no = guests.filter((g) => g.response === "no");
+  const coming = yes.reduce((sum, g) => sum + partySize(g), 0);
 
   return (
     <section className="story-card p-5">
       <h2 className="font-display text-xl font-semibold">Guest list</h2>
       <p className="mt-1 text-sm text-ink-soft">
-        {yes.length} yes · {no.length} no
+        {coming} coming · {yes.length} yes · {no.length} no
       </p>
       <ul className="mt-4 space-y-3">
         {guests.length === 0 && (
@@ -40,7 +43,12 @@ export function GuestList({
             <div className="flex items-center justify-between gap-2">
               <p className="font-bold text-ink">
                 {g.parent_name}
-                <span className="font-semibold text-ink-soft"> · {g.child_name}</span>
+                {g.response === "yes" && (
+                  <span className="font-semibold text-ink-soft">
+                    {" "}
+                    · {partySize(g)} {partySize(g) === 1 ? "guest" : "guests"}
+                  </span>
+                )}
               </p>
               <span
                 className={`rounded-full px-2 py-0.5 text-xs font-extrabold uppercase ${
@@ -52,11 +60,6 @@ export function GuestList({
                 {g.response}
               </span>
             </div>
-            {g.attendees.length > 0 && (
-              <p className="mt-1 text-xs text-ink-soft">
-                + {g.attendees.map((a) => a.name).join(", ")}
-              </p>
-            )}
             {g.note && <p className="mt-1 text-xs italic text-ink-soft">{g.note}</p>}
           </li>
         ))}

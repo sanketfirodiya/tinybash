@@ -1,47 +1,84 @@
 import { notFound } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { cookies } from "next/headers";
+import type { Metadata } from "next";
+import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { getArtworkSignedUrl } from "@/lib/artwork/url";
+import { getPublishedEventBySlug } from "@/lib/public-event";
+import { formatEventWhen } from "@/lib/datetime";
 import { InvitePoster } from "@/components/invite-poster";
 import { RsvpPanel } from "@/components/rsvp-panel";
 import { GuestList } from "@/components/guest-list";
+import { rsvpCookieName } from "@/lib/rsvp-cookie";
+import type { Rsvp } from "@/lib/database.types";
 
-export default async function PublicInvitePage({
+export async function generateMetadata({
   params,
 }: {
   params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const event = await getPublishedEventBySlug(slug);
+  if (!event) return { title: "Invite" };
+
+  const title = event.title;
+  const when = formatEventWhen(event.starts_at, event.ends_at, event.timezone);
+  const description =
+    event.description.trim() || `You’re invited to celebrate ${event.child_name}. ${when}`;
+  const image = event.artwork_path ? `/i/${slug}/og` : undefined;
+
+  return {
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      type: "website",
+      images: image
+        ? [{ url: image, width: 1024, height: 1024, alt: title }]
+        : undefined,
+    },
+    twitter: {
+      card: image ? "summary_large_image" : "summary",
+      title,
+      description,
+      images: image ? [image] : undefined,
+    },
+  };
+}
+
+export default async function PublicInvitePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ m?: string }>;
 }) {
   const { slug } = await params;
-  const supabase = await createClient();
-
-  const { data: event } = await supabase
-    .from("events")
-    .select("*")
-    .eq("share_slug", slug)
-    .eq("status", "published")
-    .single();
+  const { m } = await searchParams;
+  const event = await getPublishedEventBySlug(slug);
 
   if (!event) notFound();
+
+  const supabase = await createClient();
+  const cookieStore = await cookies();
+  const manageToken = m?.trim() || cookieStore.get(rsvpCookieName(slug))?.value || "";
 
   const {
     data: { user },
   } = await supabase.auth.getUser();
+  const isHost = !!user && event.host_id === user.id;
 
-  let existing = null as
-    | (Awaited<ReturnType<typeof loadOwnRsvp>> & { attendees: string[] })
-    | null;
-
-  if (user) {
-    existing = await loadOwnRsvp(supabase, event.id, user.id);
+  let existing = null as Rsvp | null;
+  if (manageToken) {
+    existing = await loadOwnRsvpByToken(event.id, manageToken);
   }
 
   const canViewGuestList =
-    !!user &&
-    (event.host_id === user.id ||
-      (event.guest_list_visibility === "verified_rsvp" && !!existing));
+    isHost || (event.guest_list_visibility === "verified_rsvp" && !!existing);
 
   let guests: Awaited<ReturnType<typeof loadGuests>> = [];
   if (canViewGuestList) {
-    guests = await loadGuests(supabase, event.id);
+    guests = await loadGuests(event.id);
   }
 
   const artworkUrl = await getArtworkSignedUrl(event.artwork_path);
@@ -50,19 +87,14 @@ export default async function PublicInvitePage({
     <main className="mx-auto grid w-full max-w-5xl gap-8 px-4 pb-16 pt-2 sm:px-6 lg:grid-cols-2">
       <InvitePoster event={event} artworkUrl={artworkUrl} />
       <div className="space-y-5">
-        <RsvpPanel
-          eventId={event.id}
-          shareSlug={event.share_slug}
-          isVerified={!!user}
-          existing={existing}
-        />
+        <RsvpPanel eventId={event.id} shareSlug={event.share_slug} existing={existing} />
         <GuestList
           guests={guests}
           canView={canViewGuestList}
           reason={
             event.guest_list_visibility === "host_only"
               ? "The host kept the guest list private."
-              : "Verify your phone and RSVP to see who’s coming."
+              : "RSVP to see who’s coming."
           }
         />
       </div>
@@ -70,52 +102,28 @@ export default async function PublicInvitePage({
   );
 }
 
-async function loadOwnRsvp(
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  supabase: any,
-  eventId: string,
-  userId: string,
-) {
-  const { data } = await supabase
+async function loadOwnRsvpByToken(eventId: string, token: string) {
+  const admin = createServiceClient();
+  const { data } = await admin
     .from("rsvps")
-    .select("*, rsvp_attendees(name)")
+    .select("*")
     .eq("event_id", eventId)
-    .eq("user_id", userId)
+    .eq("manage_token", token)
     .maybeSingle();
 
-  if (!data) return null;
-  return {
-    ...data,
-    attendees: ((data.rsvp_attendees as { name: string }[]) ?? []).map((a) => a.name),
-  };
+  return data;
 }
 
-async function loadGuests(
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  supabase: any,
-  eventId: string,
-) {
-  const { data } = await supabase
+async function loadGuests(eventId: string) {
+  const admin = createServiceClient();
+  const { data } = await admin
     .from("rsvps")
     .select("*, rsvp_attendees(name)")
     .eq("event_id", eventId)
     .order("created_at", { ascending: true });
 
-  return (data ?? []).map(
-    (r: {
-      id: string;
-      event_id: string;
-      user_id: string;
-      parent_name: string;
-      child_name: string;
-      response: "yes" | "no";
-      note: string;
-      created_at: string;
-      updated_at: string;
-      rsvp_attendees: { name: string }[] | null;
-    }) => ({
-      ...r,
-      attendees: r.rsvp_attendees ?? [],
-    }),
-  );
+  return (data ?? []).map((r) => ({
+    ...r,
+    attendees: (r.rsvp_attendees as { name: string }[] | null) ?? [],
+  }));
 }

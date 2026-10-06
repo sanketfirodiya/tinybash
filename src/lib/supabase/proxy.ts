@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "@/lib/database.types";
+import { rsvpCookieName, rsvpCookieOptions } from "@/lib/rsvp-cookie";
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
@@ -44,6 +45,16 @@ export async function updateSession(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = "/dashboard";
     return NextResponse.redirect(url);
+  }
+
+  const inviteMatch = path.match(/^\/i\/([^/]+)$/);
+  const manageToken = request.nextUrl.searchParams.get("m");
+  if (inviteMatch && manageToken && manageToken.length >= 16 && manageToken.length <= 48) {
+    supabaseResponse.cookies.set(
+      rsvpCookieName(inviteMatch[1]),
+      manageToken,
+      rsvpCookieOptions(),
+    );
   }
 
   return supabaseResponse;

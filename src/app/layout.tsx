@@ -16,11 +16,16 @@ const nunito = Nunito({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3002"),
   title: {
     default: "TinyBash — Beautiful birthday invites for little humans",
     template: "%s · TinyBash",
   },
   description: "Beautiful birthday invites for little humans.",
+  openGraph: {
+    type: "website",
+    siteName: "TinyBash",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

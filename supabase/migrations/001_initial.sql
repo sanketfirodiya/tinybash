@@ -1,4 +1,4 @@
--- TinyBash initial schema
+-- TinyBash schema
 
 create extension if not exists "pgcrypto";
 
@@ -12,6 +12,7 @@ create table public.events (
   host_id uuid not null references auth.users (id) on delete cascade,
   title text not null check (char_length(trim(title)) between 1 and 120),
   description text not null default '' check (char_length(description) <= 2000),
+  theme text not null default '' check (char_length(theme) <= 2000),
   child_name text not null check (char_length(trim(child_name)) between 1 and 80),
   child_age integer check (child_age is null or (child_age >= 0 and child_age <= 12)),
   starts_at timestamptz not null,
@@ -38,9 +39,12 @@ create index events_status_idx on public.events (status);
 create table public.rsvps (
   id uuid primary key default gen_random_uuid(),
   event_id uuid not null references public.events (id) on delete cascade,
-  user_id uuid not null references auth.users (id) on delete cascade,
+  user_id uuid references auth.users (id) on delete cascade,
+  email text check (email is null or char_length(trim(email)) between 3 and 160),
+  manage_token text not null unique,
   parent_name text not null check (char_length(trim(parent_name)) between 1 and 80),
   child_name text not null check (char_length(trim(child_name)) between 1 and 80),
+  party_size integer not null default 1 check (party_size between 1 and 6),
   response public.rsvp_response not null,
   note text not null default '' check (char_length(note) <= 500),
   created_at timestamptz not null default now(),
@@ -50,6 +54,8 @@ create table public.rsvps (
 
 create index rsvps_event_id_idx on public.rsvps (event_id);
 create index rsvps_user_id_idx on public.rsvps (user_id);
+create unique index rsvps_event_email_idx on public.rsvps (event_id, lower(email))
+  where email is not null;
 
 create table public.rsvp_attendees (
   id uuid primary key default gen_random_uuid(),
@@ -78,7 +84,6 @@ create trigger rsvps_set_updated_at
 before update on public.rsvps
 for each row execute function public.set_updated_at();
 
--- Helpers used by RLS
 create or replace function public.is_event_host(p_event_id uuid)
 returns boolean
 language sql
@@ -133,7 +138,6 @@ alter table public.events enable row level security;
 alter table public.rsvps enable row level security;
 alter table public.rsvp_attendees enable row level security;
 
--- Events policies
 create policy "hosts manage own events"
 on public.events
 for all
@@ -147,7 +151,6 @@ for select
 to anon, authenticated
 using (status = 'published');
 
--- RSVP policies
 create policy "users manage own rsvps"
 on public.rsvps
 for all
@@ -175,7 +178,6 @@ using (
   public.can_view_guest_list(event_id)
 );
 
--- Attendee policies
 create policy "users manage own attendees"
 on public.rsvp_attendees
 for all
@@ -204,7 +206,6 @@ using (
   )
 );
 
--- Storage bucket for private artwork; served via signed URLs
 insert into storage.buckets (id, name, public)
 values ('event-artwork', 'event-artwork', false)
 on conflict (id) do nothing;
@@ -249,21 +250,21 @@ using (
   and (storage.foldername(name))[1] = auth.uid()::text
 );
 
--- Service role (server) reads artwork for signed URL creation; no anon direct access.
-
-grant usage on schema public to anon, authenticated;
-grant usage on type public.event_status to anon, authenticated;
-grant usage on type public.guest_list_visibility to anon, authenticated;
-grant usage on type public.artwork_status to anon, authenticated;
-grant usage on type public.rsvp_response to anon, authenticated;
+grant usage on schema public to anon, authenticated, service_role;
+grant usage on type public.event_status to anon, authenticated, service_role;
+grant usage on type public.guest_list_visibility to anon, authenticated, service_role;
+grant usage on type public.artwork_status to anon, authenticated, service_role;
+grant usage on type public.rsvp_response to anon, authenticated, service_role;
 
 grant select, insert, update, delete on table public.events to authenticated;
 grant select on table public.events to anon;
+grant all on table public.events to service_role;
 
 grant select, insert, update, delete on table public.rsvps to authenticated;
 grant select, insert, update, delete on table public.rsvp_attendees to authenticated;
+grant all on table public.rsvps to service_role;
+grant all on table public.rsvp_attendees to service_role;
 
 grant execute on function public.is_event_host(uuid) to authenticated;
 grant execute on function public.has_rsvp_for_event(uuid) to authenticated;
 grant execute on function public.can_view_guest_list(uuid) to authenticated;
-

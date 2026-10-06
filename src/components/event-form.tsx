@@ -16,6 +16,7 @@ function defaultsFromEvent(event?: Event) {
     return {
       title: "",
       description: "",
+      theme: "",
       child_name: "",
       child_age: "",
       event_date: "",
@@ -34,6 +35,7 @@ function defaultsFromEvent(event?: Event) {
   return {
     title: event.title,
     description: event.description,
+    theme: event.theme ?? "",
     child_name: event.child_name,
     child_age: event.child_age?.toString() ?? "",
     event_date: start.date,
@@ -109,24 +111,6 @@ export function EventForm(props: Props) {
             placeholder="5"
           />
         </div>
-      </div>
-
-      <div>
-        <label className="story-label" htmlFor="description">
-          Theme / description
-        </label>
-        <textarea
-          id="description"
-          name="description"
-          rows={4}
-          defaultValue={initial.description}
-          className="story-input"
-          placeholder="Thomas the Train theme, backyard picnic, bring sunscreen…"
-        />
-        <p className="mt-1 text-xs text-ink-soft">
-          Tip: mention themes for poster art. We create original artwork inspired by the mood — not
-          copyrighted characters.
-        </p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
@@ -206,6 +190,38 @@ export function EventForm(props: Props) {
           </label>
           <AddressAutocomplete defaultValue={initial.venue_address} />
         </div>
+      </div>
+
+      <div>
+        <label className="story-label" htmlFor="description">
+          Description for guests
+        </label>
+        <textarea
+          id="description"
+          name="description"
+          rows={4}
+          defaultValue={initial.description}
+          className="story-input"
+          placeholder="Backyard picnic, drop-off at 2, bring sunscreen, gifts optional…"
+        />
+      </div>
+
+      <div>
+        <label className="story-label" htmlFor="theme">
+          Artwork theme (optional)
+        </label>
+        <textarea
+          id="theme"
+          name="theme"
+          rows={3}
+          defaultValue={initial.theme}
+          className="story-input"
+          placeholder="Friendly blue trains, countryside tracks, picnic blankets…"
+        />
+        <p className="mt-1 text-xs text-ink-soft">
+          Used for the poster. We create original art inspired by the mood — not copyrighted
+          characters.
+        </p>
       </div>
 
       <div>

@@ -43,7 +43,7 @@ export async function POST(request: Request) {
 
   try {
     const buffer = await generatePartyArtwork({
-      description: event.description,
+      description: (event.theme ?? "").trim() || event.description,
       childName: event.child_name,
     });
 

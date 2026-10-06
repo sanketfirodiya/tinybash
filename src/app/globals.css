@@ -136,6 +136,32 @@ h3,
   transform: translate(-1px, -1px);
 }
 
+.btn-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border-radius: 0.85rem;
+  background: #c9897f;
+  color: #fffaf3;
+  border: 2.5px solid #3d342c;
+  font-weight: 800;
+  padding: 0.7rem 1.2rem;
+  box-shadow: 3px 4px 0 rgba(61, 52, 44, 0.12);
+  transition: transform 150ms ease, background 150ms ease;
+}
+
+.btn-danger:hover {
+  background: #be7d73;
+  transform: translate(-1px, -1px);
+}
+
+.btn-danger:disabled {
+  opacity: 0.55;
+  transform: none;
+  cursor: not-allowed;
+}
+
 .wiggle {
   animation: wiggle 4s ease-in-out infinite;
 }

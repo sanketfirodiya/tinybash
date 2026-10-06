@@ -1,99 +1,30 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
-import { normalizeUsPhone } from "@/lib/phone";
+import { useState } from "react";
 import { submitRsvp } from "@/app/actions/rsvp";
-import { MAX_ADDITIONAL_ATTENDEES } from "@/lib/validations";
+import { MAX_PARTY_SIZE, MIN_PARTY_SIZE, titleCaseName } from "@/lib/validations";
 import type { Rsvp } from "@/lib/database.types";
 
 type Props = {
   eventId: string;
   shareSlug: string;
-  isVerified: boolean;
-  existing?: (Rsvp & { attendees: string[] }) | null;
+  existing?: Rsvp | null;
 };
 
-export function RsvpPanel({
-  eventId,
-  shareSlug,
-  isVerified,
-  existing,
-}: Props) {
-  const [phone, setPhone] = useState("");
-  const [otp, setOtp] = useState("");
-  const [step, setStep] = useState<"phone" | "otp" | "form">(
-    isVerified ? "form" : "phone",
-  );
+export function RsvpPanel({ eventId, shareSlug, existing }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [saved, setSaved] = useState(!!existing);
+  const [manageUrl, setManageUrl] = useState<string | null>(null);
   const [response, setResponse] = useState<"yes" | "no">(existing?.response ?? "yes");
-  const [attendeeSlots, setAttendeeSlots] = useState<string[]>(
-    existing?.attendees?.length ? existing.attendees : [""],
-  );
-
-  const returnPath = useMemo(() => `/i/${shareSlug}`, [shareSlug]);
-
-  async function sendOtp(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    setMessage(null);
-    const normalized = normalizeUsPhone(phone);
-    if (!normalized) {
-      setError("Enter a valid US phone number");
-      return;
-    }
-    setPending(true);
-    const supabase = createClient();
-    // Preserve return path for after OTP (phone auth stays on this page).
-    sessionStorage.setItem("tinybash_rsvp_return", returnPath);
-    const { error: authError } = await supabase.auth.signInWithOtp({
-      phone: normalized,
-    });
-    setPending(false);
-    if (authError) {
-      setError(authError.message);
-      return;
-    }
-    setStep("otp");
-    setMessage("We texted you a 6-digit code.");
-  }
-
-  async function verifyOtp(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    const normalized = normalizeUsPhone(phone);
-    if (!normalized) {
-      setError("Enter a valid US phone number");
-      return;
-    }
-    setPending(true);
-    const supabase = createClient();
-    const { error: authError } = await supabase.auth.verifyOtp({
-      phone: normalized,
-      token: otp,
-      type: "sms",
-    });
-    setPending(false);
-    if (authError) {
-      setError(authError.message);
-      return;
-    }
-    setStep("form");
-    setMessage("Phone verified — you’re ready to RSVP.");
-  }
+  const [name, setName] = useState(existing?.parent_name ?? "");
 
   async function onSubmit(formData: FormData) {
     setError(null);
     setPending(true);
     formData.set("response", response);
-    // Replace multi attendees from controlled inputs
-    formData.delete("additional_attendees");
-    attendeeSlots
-      .map((s) => s.trim())
-      .filter(Boolean)
-      .forEach((name) => formData.append("additional_attendees", name));
+    formData.set("name", titleCaseName(name));
 
     const result = await submitRsvp(eventId, shareSlug, formData);
     setPending(false);
@@ -101,86 +32,31 @@ export function RsvpPanel({
       setError(result.error);
       return;
     }
-    setMessage(existing ? "RSVP updated." : "RSVP saved — see you there!");
-  }
-
-  if (step === "phone") {
-    return (
-      <section className="story-card p-5 sm:p-6">
-        <h2 className="font-display text-2xl font-semibold">RSVP with your phone</h2>
-        <p className="mt-2 text-sm text-ink-soft">
-          We use a one-time code so shared invite links stay spam-free. US numbers only.
-        </p>
-        <form onSubmit={sendOtp} className="mt-4 space-y-3">
-          <div>
-            <label className="story-label" htmlFor="phone">
-              Mobile number
-            </label>
-            <input
-              id="phone"
-              type="tel"
-              inputMode="tel"
-              autoComplete="tel"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              className="story-input"
-              placeholder="(555) 123-4567"
-              required
-            />
-          </div>
-          <button type="submit" disabled={pending} className="btn-primary">
-            {pending ? "Sending…" : "Send code"}
-          </button>
-        </form>
-        {error && <ErrorText text={error} />}
-        {message && <OkText text={message} />}
-      </section>
+    setSaved(true);
+    setName(titleCaseName(name));
+    setManageUrl(result.emailSent ? null : result.manageUrl);
+    setMessage(
+      result.emailSent
+        ? "RSVP saved. We emailed you a private link if you need to update it."
+        : "RSVP saved. We couldn’t send email yet — bookmark this page to update later.",
     );
   }
 
-  if (step === "otp") {
-    return (
-      <section className="story-card p-5 sm:p-6">
-        <h2 className="font-display text-2xl font-semibold">Enter your code</h2>
-        <form onSubmit={verifyOtp} className="mt-4 space-y-3">
-          <div>
-            <label className="story-label" htmlFor="otp">
-              6-digit code
-            </label>
-            <input
-              id="otp"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              value={otp}
-              onChange={(e) => setOtp(e.target.value)}
-              className="story-input"
-              placeholder="123456"
-              required
-            />
-          </div>
-          <button type="submit" disabled={pending} className="btn-primary">
-            {pending ? "Verifying…" : "Verify & continue"}
-          </button>
-          <button
-            type="button"
-            className="block text-sm font-bold text-ink-soft hover:text-ink"
-            onClick={() => setStep("phone")}
-          >
-            Use a different number
-          </button>
-        </form>
-        {error && <ErrorText text={error} />}
-        {message && <OkText text={message} />}
-      </section>
-    );
-  }
+  const defaultPartySize = Math.min(
+    MAX_PARTY_SIZE,
+    Math.max(MIN_PARTY_SIZE, existing?.party_size ?? 1),
+  );
 
   return (
     <section className="story-card p-5 sm:p-6">
       <h2 className="font-display text-2xl font-semibold">
-        {existing ? "Update your RSVP" : "Your RSVP"}
+        {saved ? "Update your RSVP" : "Your RSVP"}
       </h2>
+      <p className="mt-2 text-sm text-ink-soft">
+        We’ll email you a private link so you can change this later.
+      </p>
       <form action={onSubmit} className="mt-4 space-y-4">
+        <input type="hidden" name="manage_token" value={existing?.manage_token ?? ""} />
         <div className="flex gap-2">
           {(["yes", "no"] as const).map((value) => (
             <button
@@ -198,56 +74,41 @@ export function RsvpPanel({
           ))}
         </div>
         <div>
-          <label className="story-label" htmlFor="parent_name">
-            Your name
+          <label className="story-label" htmlFor="name">
+            Name
           </label>
           <input
-            id="parent_name"
-            name="parent_name"
+            id="name"
+            name="name"
             required
-            defaultValue={existing?.parent_name ?? ""}
+            autoComplete="name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            onBlur={() => setName(titleCaseName(name))}
             className="story-input"
+            placeholder="Jordan Lee"
           />
         </div>
         <div>
-          <label className="story-label" htmlFor="child_name">
-            Attending child’s name
+          <label className="story-label" htmlFor="party_size">
+            Total guests
           </label>
-          <input
-            id="child_name"
-            name="child_name"
-            required
-            defaultValue={existing?.child_name ?? ""}
+          <select
+            id="party_size"
+            name="party_size"
+            defaultValue={defaultPartySize}
             className="story-input"
-          />
+          >
+            {Array.from({ length: MAX_PARTY_SIZE - MIN_PARTY_SIZE + 1 }, (_, i) => {
+              const n = MIN_PARTY_SIZE + i;
+              return (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              );
+            })}
+          </select>
         </div>
-        <div className="space-y-2">
-            <p className="story-label">
-              Additional guests (up to {MAX_ADDITIONAL_ATTENDEES})
-            </p>
-            {attendeeSlots.map((value, idx) => (
-              <input
-                key={idx}
-                value={value}
-                onChange={(e) => {
-                  const next = [...attendeeSlots];
-                  next[idx] = e.target.value;
-                  setAttendeeSlots(next);
-                }}
-                className="story-input"
-                placeholder={`Guest ${idx + 1} name`}
-              />
-            ))}
-            {attendeeSlots.length < MAX_ADDITIONAL_ATTENDEES && (
-              <button
-                type="button"
-                className="text-sm font-bold text-sage-deep"
-                onClick={() => setAttendeeSlots([...attendeeSlots, ""])}
-              >
-                + Add another guest
-              </button>
-            )}
-          </div>
         <div>
           <label className="story-label" htmlFor="note">
             Note (optional)
@@ -261,12 +122,32 @@ export function RsvpPanel({
             placeholder="Allergies, arrival time, etc."
           />
         </div>
+        <div>
+          <label className="story-label" htmlFor="email">
+            Email
+          </label>
+          <input
+            id="email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            required
+            defaultValue={existing?.email ?? ""}
+            className="story-input"
+            placeholder="you@example.com"
+          />
+        </div>
         <button type="submit" disabled={pending} className="btn-primary">
-          {pending ? "Saving…" : existing ? "Update RSVP" : "Send RSVP"}
+          {pending ? "Saving…" : saved ? "Update RSVP" : "Send RSVP"}
         </button>
       </form>
       {error && <ErrorText text={error} />}
       {message && <OkText text={message} />}
+      {manageUrl && (
+        <p className="mt-3 break-all text-xs text-ink-soft">
+          Update anytime: {manageUrl}
+        </p>
+      )}
     </section>
   );
 }

@@ -1,12 +1,11 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { getGoogleMapsKey, loadGooglePlaces } from "@/lib/google-places";
-
-type Suggestion = {
-  label: string;
-  pick: () => Promise<void>;
-};
+import {
+  fetchAddressSuggestions,
+  getGoogleMapsKey,
+  type PlacePick,
+} from "@/lib/google-places";
 
 export function AddressAutocomplete({ defaultValue }: { defaultValue?: string }) {
   const listId = useId();
@@ -14,9 +13,10 @@ export function AddressAutocomplete({ defaultValue }: { defaultValue?: string })
   const [query, setQuery] = useState(defaultValue ?? "");
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
-  const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
+  const [suggestions, setSuggestions] = useState<PlacePick[]>([]);
   const [dirty, setDirty] = useState(false);
   const skipSearch = useRef(false);
+  const requestId = useRef(0);
   const enabled = Boolean(getGoogleMapsKey());
 
   useEffect(() => {
@@ -30,39 +30,17 @@ export function AddressAutocomplete({ defaultValue }: { defaultValue?: string })
       return;
     }
 
+    const id = ++requestId.current;
     const handle = window.setTimeout(async () => {
       try {
-        const places = await loadGooglePlaces();
-        const { suggestions: next } =
-          await places.AutocompleteSuggestion.fetchAutocompleteSuggestions({
-            input: query,
-            includedRegionCodes: ["us"],
-          });
-        const mapped: Suggestion[] = [];
-        for (const item of next) {
-          const prediction = item.placePrediction;
-          const label = prediction?.text?.toString() ?? "";
-          if (!prediction || !label) continue;
-          mapped.push({
-            label,
-            pick: async () => {
-              const place = prediction.toPlace();
-              await place.fetchFields({
-                fields: ["formattedAddress", "displayName"],
-              });
-              const address = place.formattedAddress ?? label;
-              skipSearch.current = true;
-              setQuery(address);
-              setOpen(false);
-              setSuggestions([]);
-              fillVenueNameIfEmpty(inputRef.current, place.displayName);
-            },
-          });
-        }
-        setSuggestions(mapped);
-        setOpen(mapped.length > 0);
+        const next = await fetchAddressSuggestions(query);
+        if (id !== requestId.current) return;
+        setSuggestions(next);
+        setOpen(next.length > 0);
         setActive(0);
-      } catch {
+      } catch (err) {
+        if (id !== requestId.current) return;
+        console.error(err);
         setSuggestions([]);
       }
     }, 200);
@@ -73,7 +51,12 @@ export function AddressAutocomplete({ defaultValue }: { defaultValue?: string })
   async function choose(index: number) {
     const item = suggestions[index];
     if (!item) return;
-    await item.pick();
+    const picked = await item.pick();
+    skipSearch.current = true;
+    setQuery(picked.address);
+    setOpen(false);
+    setSuggestions([]);
+    fillVenueNameIfEmpty(inputRef.current, picked.name);
   }
 
   return (

@@ -5,7 +5,6 @@ import { getArtworkSignedUrl } from "@/lib/artwork/url";
 import { InvitePoster } from "@/components/invite-poster";
 import { ArtworkGenerator } from "@/components/artwork-generator";
 import { EventActions } from "@/components/event-actions";
-import { CopyLinkButton } from "@/components/copy-link-button";
 import { GuestList } from "@/components/guest-list";
 
 export default async function EventDetailPage({
@@ -51,9 +50,14 @@ export default async function EventDetailPage({
             ← Dashboard
           </Link>
           <h1 className="font-display mt-2 text-4xl font-semibold">{event.title}</h1>
-          <p className="mt-1 text-sm font-bold uppercase tracking-wide text-ink-soft">
-            {event.status} · /i/{event.share_slug}
+          <p className="mt-2 text-sm font-extrabold uppercase tracking-wide text-ink-soft">
+            {event.status === "published" ? "Published" : "Draft"}
           </p>
+          {event.description && (
+            <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-ink-soft">
+              {event.description}
+            </p>
+          )}
         </div>
 
         <EventActions
@@ -61,19 +65,6 @@ export default async function EventDetailPage({
           status={event.status}
           shareUrl={shareUrl}
         />
-
-        {event.status === "published" && (
-          <div className="flex flex-wrap items-center gap-2">
-            <CopyLinkButton url={shareUrl} />
-            <code className="rounded-lg bg-cream-deep px-2 py-1 text-xs">{shareUrl}</code>
-          </div>
-        )}
-
-        <div className="flex flex-wrap gap-2">
-          <Link href={`/dashboard/events/${event.id}/edit`} className="btn-secondary text-sm">
-            Edit details
-          </Link>
-        </div>
 
         <ArtworkGenerator
           eventId={event.id}

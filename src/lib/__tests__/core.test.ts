@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { normalizeUsPhone, formatUsPhoneDisplay } from "../phone";
 import { abstractCopyrightedThemes, buildArtworkPrompt } from "../artwork/prompt";
 import { localDateTimeToUtcIso } from "../datetime";
-import { eventFormSchema, rsvpFormSchema } from "../validations";
+import { eventFormSchema, rsvpFormSchema, titleCaseName } from "../validations";
+import { rsvpConfirmationEmail } from "../email/rsvp-confirmation";
 
 describe("normalizeUsPhone", () => {
   it("accepts common US formats", () => {
@@ -49,27 +50,33 @@ describe("event time handling", () => {
   });
 });
 
-describe("rsvp attendee limits via schema", () => {
-  it("accepts valid RSVP payloads", () => {
+describe("rsvp form", () => {
+  it("title-cases the name and accepts a party size", () => {
     const parsed = rsvpFormSchema.parse({
-      parent_name: "Alex",
-      child_name: "Jamie",
+      email: "Alex@Example.com",
+      name: "alex ray",
       response: "yes",
       note: "",
-      additional_attendees: ["Taylor"],
+      party_size: "3",
     });
-    expect(parsed.additional_attendees).toHaveLength(1);
+    expect(parsed.name).toBe("Alex Ray");
+    expect(parsed.email).toBe("alex@example.com");
+    expect(parsed.party_size).toBe(3);
   });
 
-  it("rejects too many named attendees at schema max", () => {
+  it("rejects party sizes outside 1–6", () => {
     const result = rsvpFormSchema.safeParse({
-      parent_name: "Alex",
-      child_name: "Jamie",
+      email: "alex@example.com",
+      name: "Alex",
       response: "yes",
       note: "",
-      additional_attendees: Array.from({ length: 11 }, (_, i) => `Guest ${i}`),
+      party_size: 7,
     });
     expect(result.success).toBe(false);
+  });
+
+  it("title-cases each word in a name", () => {
+    expect(titleCaseName("  jordan LEE ")).toBe("Jordan Lee");
   });
 });
 
@@ -89,5 +96,29 @@ describe("event form validation", () => {
       guest_list_visibility: "verified_rsvp",
     });
     expect(result.success).toBe(false);
+  });
+});
+
+describe("rsvp confirmation email", () => {
+  it("matches TinyBash copy and escapes guest text", () => {
+    const mail = rsvpConfirmationEmail({
+      parentName: "Alex <host>",
+      eventTitle: "Mia’s party",
+      childName: "Mia",
+      startsAt: "2026-07-04T22:00:00.000Z",
+      endsAt: null,
+      timezone: "America/Los_Angeles",
+      venueName: "Park",
+      venueAddress: "",
+      description: "<script>alert(1)</script>",
+      response: "yes",
+      manageUrl: "https://tiny-bash.com/i/abc?m=token",
+    });
+    expect(mail.subject).toMatch(/Your RSVP/i);
+    expect(mail.html).toContain("TinyBash");
+    expect(mail.html).toContain("Update your RSVP");
+    expect(mail.html).toContain("https://tiny-bash.com/i/abc?m=token");
+    expect(mail.html).not.toContain("<script>");
+    expect(mail.html).toContain("Alex &lt;host&gt;");
   });
 });

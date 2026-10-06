@@ -13,7 +13,8 @@ export function LoginForm({ nextPath }: { nextPath: string }) {
     setError(null);
     setPending(true);
     const supabase = createClient();
-    const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}`;
+    document.cookie = `tb_auth_next=${encodeURIComponent(nextPath)}; Path=/; Max-Age=600; SameSite=Lax`;
+    const redirectTo = `${window.location.origin}/auth/callback`;
     const { error: authError } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: { redirectTo },
@@ -30,7 +31,8 @@ export function LoginForm({ nextPath }: { nextPath: string }) {
     setMessage(null);
     setPending(true);
     const supabase = createClient();
-    const emailRedirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}`;
+    document.cookie = `tb_auth_next=${encodeURIComponent(nextPath)}; Path=/; Max-Age=600; SameSite=Lax`;
+    const emailRedirectTo = `${window.location.origin}/auth/callback`;
     const { error: authError } = await supabase.auth.signInWithOtp({
       email,
       options: { emailRedirectTo },

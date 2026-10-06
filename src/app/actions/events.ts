@@ -47,6 +47,7 @@ export async function createEvent(formData: FormData): Promise<ActionResult> {
       host_id: user.id,
       title: v.title,
       description: v.description,
+      theme: v.theme,
       child_name: v.child_name,
       child_age: v.child_age,
       starts_at: startsAt,
@@ -87,6 +88,7 @@ export async function updateEvent(
     .update({
       title: v.title,
       description: v.description,
+      theme: v.theme,
       child_name: v.child_name,
       child_age: v.child_age,
       starts_at: startsAt,

@@ -20,6 +20,7 @@ export type Database = {
           host_id: string;
           title: string;
           description: string;
+          theme: string;
           child_name: string;
           child_age: number | null;
           starts_at: string;
@@ -42,6 +43,7 @@ export type Database = {
           host_id: string;
           title: string;
           description?: string;
+          theme?: string;
           child_name: string;
           child_age?: number | null;
           starts_at: string;
@@ -64,6 +66,7 @@ export type Database = {
           host_id?: string;
           title?: string;
           description?: string;
+          theme?: string;
           child_name?: string;
           child_age?: number | null;
           starts_at?: string;
@@ -95,9 +98,12 @@ export type Database = {
         Row: {
           id: string;
           event_id: string;
-          user_id: string;
+          user_id: string | null;
+          email: string | null;
+          manage_token: string;
           parent_name: string;
           child_name: string;
+          party_size: number;
           response: RsvpResponse;
           note: string;
           created_at: string;
@@ -106,9 +112,12 @@ export type Database = {
         Insert: {
           id?: string;
           event_id: string;
-          user_id: string;
+          user_id?: string | null;
+          email?: string | null;
+          manage_token: string;
           parent_name: string;
           child_name: string;
+          party_size?: number;
           response: RsvpResponse;
           note?: string;
           created_at?: string;
@@ -117,9 +126,12 @@ export type Database = {
         Update: {
           id?: string;
           event_id?: string;
-          user_id?: string;
+          user_id?: string | null;
+          email?: string | null;
+          manage_token?: string;
           parent_name?: string;
           child_name?: string;
+          party_size?: number;
           response?: RsvpResponse;
           note?: string;
           created_at?: string;

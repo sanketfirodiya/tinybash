@@ -10,12 +10,23 @@ const usTimezones = [
   "Pacific/Honolulu",
 ] as const;
 
-export const MAX_ADDITIONAL_ATTENDEES = 10;
+export const MIN_PARTY_SIZE = 1;
+export const MAX_PARTY_SIZE = 6;
+
+export function titleCaseName(value: string) {
+  return value
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toLocaleUpperCase() + word.slice(1).toLocaleLowerCase())
+    .join(" ");
+}
 
 export const eventFormSchema = z
   .object({
     title: z.string().trim().min(1, "Title is required").max(120),
     description: z.string().trim().max(2000).default(""),
+    theme: z.string().trim().max(2000).default(""),
     child_name: z.string().trim().min(1, "Child name is required").max(80),
     child_age: z
       .union([z.literal(""), z.coerce.number().int().min(0).max(12)])
@@ -43,14 +54,18 @@ export const eventFormSchema = z
 export type EventFormValues = z.infer<typeof eventFormSchema>;
 
 export const rsvpFormSchema = z.object({
-  parent_name: z.string().trim().min(1, "Your name is required").max(80),
-  child_name: z.string().trim().min(1, "Child name is required").max(80),
+  email: z.string().trim().email("Enter a valid email").max(160).transform((v) =>
+    v.toLowerCase(),
+  ),
+  name: z
+    .string()
+    .trim()
+    .min(1, "Name is required")
+    .max(80)
+    .transform(titleCaseName),
   response: z.enum(["yes", "no"]),
   note: z.string().trim().max(500).default(""),
-  additional_attendees: z
-    .array(z.string().trim().min(1).max(80))
-    .max(MAX_ADDITIONAL_ATTENDEES)
-    .default([]),
+  party_size: z.coerce.number().int().min(MIN_PARTY_SIZE).max(MAX_PARTY_SIZE),
 });
 
 export type RsvpFormValues = z.infer<typeof rsvpFormSchema>;

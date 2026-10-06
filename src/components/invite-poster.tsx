@@ -61,7 +61,18 @@ export function InvitePoster({ event, artworkUrl, compact }: Props) {
         {(event.venue_name || event.venue_address) && (
           <div className="text-sm text-ink-soft">
             {event.venue_name && <p className="font-bold text-ink">{event.venue_name}</p>}
-            {event.venue_address && <p>{event.venue_address}</p>}
+            {event.venue_address && (
+              <p>
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.venue_address)}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="underline decoration-stroke underline-offset-2 hover:text-ink"
+                >
+                  {event.venue_address}
+                </a>
+              </p>
+            )}
           </div>
         )}
         {event.description && (
