@@ -1,36 +1,91 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# TinyBash
 
-## Getting Started
+Beautiful birthday invites for little humans.
 
-First, run the development server:
+## Stack
+
+- Next.js App Router + TypeScript + Tailwind CSS
+- Supabase (Auth, Postgres, Storage, RLS)
+- OpenAI Images for policy-safe poster artwork
+- Vercel deploy + AWS Route 53 for custom DNS
+
+## Features (MVP)
+
+- Host sign-in with Google or email magic link
+- Create / edit / publish birthday invites
+- Settings: guest-list visibility
+- AI poster artwork inspired by the party theme (original art only)
+- Public invite pages at `/i/[slug]`
+- Guest RSVP via US phone OTP (Twilio via Supabase)
+
+## Local setup
+
+1. Copy env file:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.example .env.local
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+2. Create a Supabase project and paste URL + anon + service role keys into `.env.local`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+3. In the Supabase SQL editor, run [`supabase/migrations/001_initial.sql`](supabase/migrations/001_initial.sql). If you already ran that file and saving a draft returns **permission denied for table events**, also run [`supabase/migrations/002_grants.sql`](supabase/migrations/002_grants.sql).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+4. Enable Auth providers in Supabase:
+   - **Google** OAuth (add authorized redirect `https://YOUR_PROJECT.supabase.co/auth/v1/callback`)
+   - **Phone** with Twilio or Twilio Verify (US numbers)
+   - Redirect URLs: `http://localhost:3002/auth/callback`
 
-## Learn More
+5. Add an OpenAI API key with Images access.
 
-To learn more about Next.js, take a look at the following resources:
+6. For address autocomplete, add `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` from Google Cloud. Enable **Maps JavaScript API** and **Places API (New)**. Restrict the key to `http://localhost:3002/*`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+7. Install and run:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+npm install
+npm run dev
+```
 
-## Deploy on Vercel
+Open [http://localhost:3002](http://localhost:3002). TinyBash uses port 3002 so it can run alongside Hammr (web 3000, backend 3001).
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Scripts
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Local development |
+| `npm run build` | Production build |
+| `npm run lint` | ESLint |
+| `npm test` | Unit tests (phone, artwork prompts, times, RSVP limits) |
+
+## Deploy to Vercel
+
+1. Push this repo and import it in Vercel.
+2. Set the same environment variables as `.env.example`.
+3. Set `NEXT_PUBLIC_APP_URL` to your production URL.
+4. Add the production auth callback URL in Supabase.
+5. Deploy.
+
+### Custom domain with Route 53
+
+1. In Vercel → Project → Settings → Domains, add `yourdomain.com` (and optionally `www`).
+2. Run `vercel domains inspect yourdomain.com` (or use the dashboard) to get the exact DNS records.
+3. In AWS Route 53, keep your hosted zone authoritative and create:
+   - Apex: `A` / alias record to the value Vercel shows (often `76.76.21.21`, confirm for your project)
+   - `www`: `CNAME` to the Vercel target shown in the dashboard
+4. Wait for DNS propagation, then confirm HTTPS and that Google / phone auth callbacks use the custom domain.
+
+Domain purchase and Twilio / OpenAI / Supabase credentials are provided by you at launch time.
+
+## Artwork policy
+
+Named franchises (e.g. Mickey Mouse, Thomas the Train) are converted into high-level visual traits. Generated images are original illustrations without logos or protected characters. Invite title / date / venue are overlaid as accessible HTML, not baked into the image.
+
+## Project layout
+
+```
+src/app/                 # Routes (dashboard, invite, auth, API)
+src/components/          # UI
+src/lib/                 # Supabase, validation, artwork, phone/time helpers
+supabase/migrations/     # Schema + RLS
+supabase/tests/          # pgTAP policy smoke tests
+```
