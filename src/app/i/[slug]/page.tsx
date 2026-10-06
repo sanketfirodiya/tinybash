@@ -24,15 +24,6 @@ export async function generateMetadata({
   const when = formatEventWhen(event.starts_at, event.ends_at, event.timezone);
   const description =
     event.description.trim() || `You’re invited to celebrate ${event.child_name}. ${when}`;
-  const image = event.artwork_path
-    ? {
-        url: `${publicSiteUrl()}/i/${slug}/og`,
-        width: 1024,
-        height: 1024,
-        alt: title,
-        type: "image/png",
-      }
-    : undefined;
 
   return {
     title,
@@ -44,13 +35,11 @@ export async function generateMetadata({
       type: "website",
       url: `${publicSiteUrl()}/i/${slug}`,
       siteName: "TinyBash",
-      images: image ? [image] : undefined,
     },
     twitter: {
-      card: image ? "summary_large_image" : "summary",
+      card: "summary_large_image",
       title,
       description,
-      images: image ? [image.url] : undefined,
     },
   };
 }
