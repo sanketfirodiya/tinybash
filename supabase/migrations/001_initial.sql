@@ -22,7 +22,7 @@ create table public.events (
   venue_address text not null default '' check (char_length(venue_address) <= 300),
   plus_ones_per_rsvp integer not null default 1 check (plus_ones_per_rsvp >= 0 and plus_ones_per_rsvp <= 10),
   guest_list_visibility public.guest_list_visibility not null default 'verified_rsvp',
-  status public.event_status not null default 'draft',
+  status public.event_status not null default 'published',
   share_slug text not null unique,
   artwork_status public.artwork_status not null default 'none',
   artwork_path text,

@@ -208,7 +208,7 @@ export function EventForm(props: Props) {
 
       <div>
         <label className="story-label" htmlFor="theme">
-          Artwork theme (optional)
+          Artwork description
         </label>
         <textarea
           id="theme"
@@ -219,8 +219,9 @@ export function EventForm(props: Props) {
           placeholder="Friendly blue trains, countryside tracks, picnic blankets…"
         />
         <p className="mt-1 text-xs text-ink-soft">
-          Used for the poster. We create original art inspired by the mood — not copyrighted
-          characters.
+          {props.mode === "create"
+            ? "We’ll automatically generate the invite artwork from this description when you create the invite. You'll be able to regenerate it again if you'd like."
+            : "Used the next time you generate invite artwork."}
         </p>
       </div>
 
@@ -247,9 +248,11 @@ export function EventForm(props: Props) {
 
       <button type="submit" disabled={pending} className="btn-primary">
         {pending
-          ? "Saving…"
+          ? props.mode === "create"
+            ? "Creating…"
+            : "Saving…"
           : props.mode === "create"
-            ? "Next"
+            ? "Create"
             : "Save changes"}
       </button>
     </form>

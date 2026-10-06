@@ -21,7 +21,7 @@ export default async function DashboardPage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-4xl font-semibold">Your parties</h1>
-          <p className="mt-1 text-ink-soft">Draft, publish, and track RSVPs.</p>
+          <p className="mt-1 text-ink-soft">Create invites and track RSVPs.</p>
         </div>
         <Link href="/dashboard/events/new" className="btn-primary">
           New invite
@@ -53,10 +53,7 @@ export default async function DashboardPage() {
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                      <p className="text-xs font-extrabold uppercase tracking-wide text-ink-soft">
-                        {event.status}
-                      </p>
-                      <h2 className="font-display mt-1 text-2xl font-semibold">
+                      <h2 className="font-display text-2xl font-semibold">
                         {event.title}
                       </h2>
                       <p className="mt-1 text-sm text-ink-soft">

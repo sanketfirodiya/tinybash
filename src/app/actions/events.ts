@@ -56,7 +56,7 @@ export async function createEvent(formData: FormData): Promise<ActionResult> {
       venue_name: v.venue_name,
       venue_address: v.venue_address,
       guest_list_visibility: v.guest_list_visibility,
-      status: "draft",
+      status: "published",
       share_slug: shareSlug,
     })
     .select("id")
@@ -97,54 +97,13 @@ export async function updateEvent(
       venue_name: v.venue_name,
       venue_address: v.venue_address,
       guest_list_visibility: v.guest_list_visibility,
+      status: "published",
     })
     .eq("id", eventId)
     .eq("host_id", user.id);
 
   if (error) return { ok: false, error: error.message };
 
-  revalidatePath("/dashboard");
-  revalidatePath(`/dashboard/events/${eventId}`);
-  return { ok: true, id: eventId };
-}
-
-export async function publishEvent(eventId: string): Promise<ActionResult> {
-  const { supabase, user } = await requireHost();
-
-  const { data: event } = await supabase
-    .from("events")
-    .select("title, child_name, starts_at, venue_name")
-    .eq("id", eventId)
-    .eq("host_id", user.id)
-    .single();
-
-  if (!event) return { ok: false, error: "Event not found" };
-  if (!event.title.trim() || !event.child_name.trim() || !event.starts_at) {
-    return { ok: false, error: "Add a title, child name, and start time before publishing" };
-  }
-
-  const { error } = await supabase
-    .from("events")
-    .update({ status: "published" })
-    .eq("id", eventId)
-    .eq("host_id", user.id);
-
-  if (error) return { ok: false, error: error.message };
-
-  revalidatePath("/dashboard");
-  revalidatePath(`/dashboard/events/${eventId}`);
-  return { ok: true, id: eventId };
-}
-
-export async function unpublishEvent(eventId: string): Promise<ActionResult> {
-  const { supabase, user } = await requireHost();
-  const { error } = await supabase
-    .from("events")
-    .update({ status: "draft" })
-    .eq("id", eventId)
-    .eq("host_id", user.id);
-
-  if (error) return { ok: false, error: error.message };
   revalidatePath("/dashboard");
   revalidatePath(`/dashboard/events/${eventId}`);
   return { ok: true, id: eventId };

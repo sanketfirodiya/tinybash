@@ -36,10 +36,22 @@ export async function POST(request: Request) {
     );
   }
 
-  await supabase
+  if (event.artwork_status === "generating") {
+    return NextResponse.json({ ok: true, pending: true });
+  }
+
+  const { data: claimed } = await supabase
     .from("events")
     .update({ artwork_status: "generating" })
-    .eq("id", eventId);
+    .eq("id", eventId)
+    .eq("host_id", user.id)
+    .neq("artwork_status", "generating")
+    .select("id")
+    .maybeSingle();
+
+  if (!claimed) {
+    return NextResponse.json({ ok: true, pending: true });
+  }
 
   try {
     const buffer = await generatePartyArtwork({

@@ -12,7 +12,7 @@ Beautiful birthday invites for little humans.
 ## Features (MVP)
 
 - Host sign-in with Google or email magic link
-- Create / edit / publish birthday invites
+- Create and edit birthday invites (live as soon as they’re created)
 - Settings: guest-list visibility
 - AI poster artwork inspired by the party theme (original art only)
 - Public invite pages at `/i/[slug]`

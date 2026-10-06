@@ -27,6 +27,11 @@ export default async function EventDetailPage({
 
   if (!event) notFound();
 
+  if (event.status !== "published") {
+    await supabase.from("events").update({ status: "published" }).eq("id", event.id);
+    event.status = "published";
+  }
+
   const { data: rsvps } = await supabase
     .from("rsvps")
     .select("*, rsvp_attendees(name)")
@@ -50,9 +55,6 @@ export default async function EventDetailPage({
             ← Dashboard
           </Link>
           <h1 className="font-display mt-2 text-4xl font-semibold">{event.title}</h1>
-          <p className="mt-2 text-sm font-extrabold uppercase tracking-wide text-ink-soft">
-            {event.status === "published" ? "Published" : "Draft"}
-          </p>
           {event.description && (
             <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-ink-soft">
               {event.description}
@@ -60,11 +62,7 @@ export default async function EventDetailPage({
           )}
         </div>
 
-        <EventActions
-          eventId={event.id}
-          status={event.status}
-          shareUrl={shareUrl}
-        />
+        <EventActions eventId={event.id} shareUrl={shareUrl} />
 
         <ArtworkGenerator
           eventId={event.id}
