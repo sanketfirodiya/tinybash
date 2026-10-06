@@ -24,21 +24,37 @@ export async function generateMetadata({
   const when = formatEventWhen(event.starts_at, event.ends_at, event.timezone);
   const description = `Celebrating ${event.child_name} · ${when}`;
 
+  const pageUrl = `${publicSiteUrl()}/i/${slug}`;
+  // Absolute /og URL: raw artwork bytes when ready, pear card otherwise.
+  // Faster and more reliable for WhatsApp/iMessage than only relying on
+  // the file-based opengraph-image convention.
+  const imageUrl = `${pageUrl}/og`;
+
   return {
     title,
     description,
-    alternates: { canonical: `${publicSiteUrl()}/i/${slug}` },
+    alternates: { canonical: pageUrl },
     openGraph: {
       title,
       description,
       type: "website",
-      url: `${publicSiteUrl()}/i/${slug}`,
+      url: pageUrl,
       siteName: "TinyBash",
+      images: [
+        {
+          url: imageUrl,
+          width: event.artwork_path ? 1024 : 1200,
+          height: event.artwork_path ? 1024 : 630,
+          alt: title,
+          type: "image/png",
+        },
+      ],
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
+      images: [imageUrl],
     },
   };
 }
