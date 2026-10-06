@@ -43,10 +43,10 @@ export async function generateMetadata({
       images: [
         {
           url: imageUrl,
-          width: event.artwork_path ? 1024 : 1200,
-          height: event.artwork_path ? 1024 : 630,
+          width: 1200,
+          height: 630,
           alt: title,
-          type: "image/png",
+          type: "image/jpeg",
         },
       ],
     },
