@@ -19,20 +19,20 @@ const nunito = Nunito({
 export const metadata: Metadata = {
   metadataBase: new URL(publicSiteUrl()),
   title: {
-    default: "TinyBash — Beautiful birthday invites for little humans",
+    default: "TinyBash",
     template: "%s · TinyBash",
   },
   description: "Beautiful birthday invites for little humans.",
   openGraph: {
     type: "website",
     siteName: "TinyBash",
-    title: "TinyBash — Beautiful birthday invites for little humans",
+    title: "TinyBash",
     description: "Beautiful birthday invites for little humans.",
     url: publicSiteUrl(),
   },
   twitter: {
     card: "summary_large_image",
-    title: "TinyBash — Beautiful birthday invites for little humans",
+    title: "TinyBash",
     description: "Beautiful birthday invites for little humans.",
   },
 };

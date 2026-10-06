@@ -22,8 +22,7 @@ export async function generateMetadata({
 
   const title = event.title;
   const when = formatEventWhen(event.starts_at, event.ends_at, event.timezone);
-  const description =
-    event.description.trim() || `You’re invited to celebrate ${event.child_name}. ${when}`;
+  const description = `Celebrating ${event.child_name} · ${when}`;
 
   return {
     title,
