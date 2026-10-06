@@ -3,6 +3,7 @@ import { Fraunces, Nunito } from "next/font/google";
 import "./globals.css";
 import { PartyScene } from "@/components/party-scene";
 import { SiteHeader } from "@/components/site-header";
+import { publicSiteUrl } from "@/lib/public-event";
 
 const fraunces = Fraunces({
   variable: "--font-fraunces",
@@ -16,7 +17,7 @@ const nunito = Nunito({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3002"),
+  metadataBase: new URL(publicSiteUrl()),
   title: {
     default: "TinyBash — Beautiful birthday invites for little humans",
     template: "%s · TinyBash",
@@ -25,6 +26,14 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: "TinyBash",
+    title: "TinyBash — Beautiful birthday invites for little humans",
+    description: "Beautiful birthday invites for little humans.",
+    url: publicSiteUrl(),
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "TinyBash — Beautiful birthday invites for little humans",
+    description: "Beautiful birthday invites for little humans.",
   },
 };
 

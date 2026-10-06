@@ -8,6 +8,7 @@ import { rsvpFormSchema } from "@/lib/validations";
 import { rsvpCookieName, rsvpCookieOptions } from "@/lib/rsvp-cookie";
 import { rsvpConfirmationEmail } from "@/lib/email/rsvp-confirmation";
 import { sendEmail } from "@/lib/email/send";
+import { publicSiteUrl } from "@/lib/public-event";
 
 export type RsvpActionResult =
   | { ok: true; emailSent: boolean; manageUrl: string }
@@ -145,12 +146,4 @@ export async function submitRsvp(
 
   revalidatePath(`/i/${shareSlug}`);
   return { ok: true, emailSent: sent.sent, manageUrl };
-}
-
-function publicSiteUrl() {
-  const explicit = process.env.PUBLIC_APP_URL?.replace(/\/$/, "");
-  if (explicit) return explicit;
-  const next = (process.env.NEXT_PUBLIC_APP_URL ?? "").replace(/\/$/, "");
-  if (next && !next.includes("localhost") && !next.includes("127.0.0.1")) return next;
-  return "https://tiny-bash.com";
 }

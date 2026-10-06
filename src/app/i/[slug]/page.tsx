@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import type { Metadata } from "next";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { getArtworkSignedUrl } from "@/lib/artwork/url";
-import { getPublishedEventBySlug } from "@/lib/public-event";
+import { getPublishedEventBySlug, publicSiteUrl } from "@/lib/public-event";
 import { formatEventWhen } from "@/lib/datetime";
 import { InvitePoster } from "@/components/invite-poster";
 import { RsvpPanel } from "@/components/rsvp-panel";
@@ -24,24 +24,33 @@ export async function generateMetadata({
   const when = formatEventWhen(event.starts_at, event.ends_at, event.timezone);
   const description =
     event.description.trim() || `You’re invited to celebrate ${event.child_name}. ${when}`;
-  const image = event.artwork_path ? `/i/${slug}/og` : undefined;
+  const image = event.artwork_path
+    ? {
+        url: `${publicSiteUrl()}/i/${slug}/og`,
+        width: 1024,
+        height: 1024,
+        alt: title,
+        type: "image/png",
+      }
+    : undefined;
 
   return {
     title,
     description,
+    alternates: { canonical: `${publicSiteUrl()}/i/${slug}` },
     openGraph: {
       title,
       description,
       type: "website",
-      images: image
-        ? [{ url: image, width: 1024, height: 1024, alt: title }]
-        : undefined,
+      url: `${publicSiteUrl()}/i/${slug}`,
+      siteName: "TinyBash",
+      images: image ? [image] : undefined,
     },
     twitter: {
       card: image ? "summary_large_image" : "summary",
       title,
       description,
-      images: image ? [image] : undefined,
+      images: image ? [image.url] : undefined,
     },
   };
 }
