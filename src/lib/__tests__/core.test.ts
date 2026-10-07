@@ -4,6 +4,8 @@ import { abstractCopyrightedThemes, buildArtworkPrompt } from "../artwork/prompt
 import { localDateTimeToUtcIso } from "../datetime";
 import { eventFormSchema, rsvpFormSchema, titleCaseName } from "../validations";
 import { rsvpConfirmationEmail } from "../email/rsvp-confirmation";
+import { normalizeEmail } from "../host-access";
+import { cohostInviteEmail } from "../email/cohost-invite";
 
 describe("normalizeUsPhone", () => {
   it("accepts common US formats", () => {
@@ -120,5 +122,24 @@ describe("rsvp confirmation email", () => {
     expect(mail.html).toContain("https://tiny-bash.com/i/abc?m=token");
     expect(mail.html).not.toContain("<script>");
     expect(mail.html).toContain("Alex &lt;host&gt;");
+  });
+});
+
+describe("cohost invite", () => {
+  it("normalizes emails", () => {
+    expect(normalizeEmail("  Pat@Example.COM ")).toBe("pat@example.com");
+  });
+
+  it("builds a sign-in invite email", () => {
+    const mail = cohostInviteEmail({
+      hostName: "Alex <host>",
+      eventTitle: "Mia’s party",
+      childName: "Mia",
+      acceptUrl: "https://tiny-bash.com/login?next=%2Fdashboard",
+    });
+    expect(mail.subject).toMatch(/Co-host invite/i);
+    expect(mail.html).toContain("Sign in to view the invite");
+    expect(mail.html).toContain("Alex &lt;host&gt;");
+    expect(mail.html).toContain("https://tiny-bash.com/login?next=%2Fdashboard");
   });
 });

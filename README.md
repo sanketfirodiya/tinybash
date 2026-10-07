@@ -13,6 +13,7 @@ Beautiful birthday invites for little humans.
 
 - Host sign-in with Google or email magic link
 - Create and edit birthday invites (live as soon as they’re created)
+- Invite co-hosts by email (they sign in and see the party on their dashboard)
 - Settings: guest-list visibility
 - AI poster artwork inspired by the party theme (original art only)
 - Public invite pages at `/i/[slug]`
@@ -28,7 +29,7 @@ cp .env.example .env.local
 
 2. Create a Supabase project and paste URL + anon + service role keys into `.env.local`.
 
-3. In the Supabase SQL editor, run [`supabase/migrations/001_initial.sql`](supabase/migrations/001_initial.sql) once on a new project.
+3. In the Supabase SQL editor, run [`supabase/migrations/001_initial.sql`](supabase/migrations/001_initial.sql) once on a new project. For existing projects, also run [`supabase/migrations/002_cohosts.sql`](supabase/migrations/002_cohosts.sql).
 
 4. Enable Auth providers in Supabase:
    - **Google** OAuth (add authorized redirect `https://YOUR_PROJECT.supabase.co/auth/v1/callback`)

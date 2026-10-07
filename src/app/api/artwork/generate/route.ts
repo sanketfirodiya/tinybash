@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { generatePartyArtwork } from "@/lib/artwork/generate";
 import { MAX_ARTWORK_GENERATIONS } from "@/lib/artwork/prompt";
+import { isEventManager } from "@/lib/host-access";
 
 export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as { eventId?: string } | null;
@@ -18,12 +19,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const { data: event } = await supabase
-    .from("events")
-    .select("*")
-    .eq("id", eventId)
-    .eq("host_id", user.id)
-    .single();
+  if (!(await isEventManager(supabase, eventId, user))) {
+    return NextResponse.json({ error: "Event not found" }, { status: 404 });
+  }
+
+  const { data: event } = await supabase.from("events").select("*").eq("id", eventId).single();
 
   if (!event) {
     return NextResponse.json({ error: "Event not found" }, { status: 404 });
@@ -44,7 +44,6 @@ export async function POST(request: Request) {
     .from("events")
     .update({ artwork_status: "generating" })
     .eq("id", eventId)
-    .eq("host_id", user.id)
     .neq("artwork_status", "generating")
     .select("id")
     .maybeSingle();
@@ -59,7 +58,7 @@ export async function POST(request: Request) {
       childName: event.child_name,
     });
 
-    const path = `${user.id}/${eventId}/${Date.now()}.png`;
+    const path = `${event.host_id}/${eventId}/${Date.now()}.png`;
     const service = createServiceClient();
     const { error: uploadError } = await service.storage
       .from("event-artwork")

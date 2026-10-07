@@ -6,6 +6,7 @@ import { nanoid } from "nanoid";
 import { createClient } from "@/lib/supabase/server";
 import { eventFormSchema, type EventFormValues } from "@/lib/validations";
 import { localDateTimeToUtcIso } from "@/lib/datetime";
+import { isEventManager } from "@/lib/host-access";
 
 function formDataToObject(formData: FormData) {
   return Object.fromEntries(formData.entries());
@@ -80,6 +81,9 @@ export async function updateEvent(
   }
 
   const { supabase, user } = await requireHost();
+  if (!(await isEventManager(supabase, eventId, user))) {
+    return { ok: false, error: "You don’t have access to edit this invite" };
+  }
   const v = parsed.data;
   const { startsAt, endsAt } = eventBounds(v);
 
@@ -99,8 +103,7 @@ export async function updateEvent(
       guest_list_visibility: v.guest_list_visibility,
       status: "published",
     })
-    .eq("id", eventId)
-    .eq("host_id", user.id);
+    .eq("id", eventId);
 
   if (error) return { ok: false, error: error.message };
 

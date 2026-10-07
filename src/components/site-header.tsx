@@ -22,6 +22,14 @@ export async function SiteHeader() {
       <nav className="flex items-center gap-2 sm:gap-3">
         {user ? (
           <>
+            {user.email && (
+              <span
+                className="max-w-[9rem] truncate text-xs font-semibold text-ink-soft sm:max-w-[16rem] sm:text-sm"
+                title={user.email}
+              >
+                {user.email}
+              </span>
+            )}
             <Link href="/dashboard" className="btn-secondary text-sm px-4 py-2">
               Dashboard
             </Link>

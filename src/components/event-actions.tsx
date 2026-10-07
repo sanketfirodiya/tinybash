@@ -8,9 +8,11 @@ import { CopyLinkButton } from "@/components/copy-link-button";
 export function EventActions({
   eventId,
   shareUrl,
+  canDelete,
 }: {
   eventId: string;
   shareUrl: string;
+  canDelete: boolean;
 }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -27,23 +29,25 @@ export function EventActions({
         <Link href={`/dashboard/events/${eventId}/edit`} className="btn-secondary text-sm">
           Edit details
         </Link>
-        <button
-          type="button"
-          disabled={pending}
-          className="btn-danger text-sm"
-          onClick={() => {
-            if (confirm("Delete this invite? This cannot be undone.")) {
-              startTransition(async () => {
-                const result = await deleteEvent(eventId);
-                if (result && "ok" in result && !result.ok) {
-                  setError(result.error);
-                }
-              });
-            }
-          }}
-        >
-          Delete
-        </button>
+        {canDelete && (
+          <button
+            type="button"
+            disabled={pending}
+            className="btn-danger text-sm"
+            onClick={() => {
+              if (confirm("Delete this invite? This cannot be undone.")) {
+                startTransition(async () => {
+                  const result = await deleteEvent(eventId);
+                  if (result && "ok" in result && !result.ok) {
+                    setError(result.error);
+                  }
+                });
+              }
+            }}
+          >
+            Delete
+          </button>
+        )}
       </div>
       {error && <p className="text-sm font-semibold text-blush-deep">{error}</p>}
     </div>

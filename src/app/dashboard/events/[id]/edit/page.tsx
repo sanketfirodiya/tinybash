@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { isEventManager } from "@/lib/host-access";
 import { EventForm } from "@/components/event-form";
 
 export default async function EditEventPage({
@@ -14,12 +15,11 @@ export default async function EditEventPage({
     data: { user },
   } = await supabase.auth.getUser();
 
-  const { data: event } = await supabase
-    .from("events")
-    .select("*")
-    .eq("id", id)
-    .eq("host_id", user!.id)
-    .single();
+  if (!user || !(await isEventManager(supabase, id, user))) {
+    notFound();
+  }
+
+  const { data: event } = await supabase.from("events").select("*").eq("id", id).single();
 
   if (!event) notFound();
 

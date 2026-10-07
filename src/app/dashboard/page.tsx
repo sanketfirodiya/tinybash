@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { formatEventWhen } from "@/lib/datetime";
+import { listManagedEventIds } from "@/lib/host-access";
 
 export default async function DashboardPage() {
   const supabase = await createClient();
@@ -8,11 +9,18 @@ export default async function DashboardPage() {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const { data: events } = await supabase
-    .from("events")
-    .select("*, rsvps(id, response)")
-    .eq("host_id", user!.id)
-    .order("starts_at", { ascending: true });
+  const { hostIds, cohostIds } = await listManagedEventIds(supabase, user!);
+  const managedIds = Array.from(new Set([...hostIds, ...cohostIds]));
+  const hostIdSet = new Set(hostIds);
+
+  const { data: events } =
+    managedIds.length === 0
+      ? { data: [] as never[] }
+      : await supabase
+          .from("events")
+          .select("*, rsvps(id, response)")
+          .in("id", managedIds)
+          .order("starts_at", { ascending: true });
 
   const list = events ?? [];
 
@@ -45,6 +53,7 @@ export default async function DashboardPage() {
             const rsvps = (event.rsvps as { id: string; response: string }[]) ?? [];
             const yes = rsvps.filter((r) => r.response === "yes").length;
             const no = rsvps.filter((r) => r.response === "no").length;
+            const isCohost = !hostIdSet.has(event.id);
             return (
               <li key={event.id}>
                 <Link
@@ -58,6 +67,7 @@ export default async function DashboardPage() {
                       </h2>
                       <p className="mt-1 text-sm text-ink-soft">
                         {formatEventWhen(event.starts_at, event.ends_at, event.timezone)}
+                        {isCohost ? " · Co-host" : ""}
                       </p>
                     </div>
                     <p className="rounded-full bg-cream-deep px-3 py-1 text-sm font-bold">

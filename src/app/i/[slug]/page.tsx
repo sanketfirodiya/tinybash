@@ -5,6 +5,7 @@ import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { getArtworkSignedUrl } from "@/lib/artwork/url";
 import { getPublishedEventBySlug, publicSiteUrl } from "@/lib/public-event";
 import { formatEventWhen } from "@/lib/datetime";
+import { isEventManager } from "@/lib/host-access";
 import { InvitePoster } from "@/components/invite-poster";
 import { RsvpPanel } from "@/components/rsvp-panel";
 import { GuestList } from "@/components/guest-list";
@@ -79,7 +80,7 @@ export default async function PublicInvitePage({
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const isHost = !!user && event.host_id === user.id;
+  const isHost = !!user && (await isEventManager(supabase, event.id, user));
 
   let existing = null as Rsvp | null;
   if (manageToken) {

@@ -183,12 +183,48 @@ export type Database = {
           },
         ];
       };
+      event_cohosts: {
+        Row: {
+          id: string;
+          event_id: string;
+          email: string;
+          user_id: string | null;
+          invited_by: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          event_id: string;
+          email: string;
+          user_id?: string | null;
+          invited_by: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          event_id?: string;
+          email?: string;
+          user_id?: string | null;
+          invited_by?: string;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "event_cohosts_event_id_fkey";
+            columns: ["event_id"];
+            isOneToOne: false;
+            referencedRelation: "events";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Views: {
       [_ in never]: never;
     };
     Functions: {
       is_event_host: { Args: { p_event_id: string }; Returns: boolean };
+      is_event_primary_host: { Args: { p_event_id: string }; Returns: boolean };
       has_rsvp_for_event: { Args: { p_event_id: string }; Returns: boolean };
       can_view_guest_list: { Args: { p_event_id: string }; Returns: boolean };
     };
@@ -207,3 +243,4 @@ export type Database = {
 export type Event = Database["public"]["Tables"]["events"]["Row"];
 export type Rsvp = Database["public"]["Tables"]["rsvps"]["Row"];
 export type RsvpAttendee = Database["public"]["Tables"]["rsvp_attendees"]["Row"];
+export type EventCohost = Database["public"]["Tables"]["event_cohosts"]["Row"];
