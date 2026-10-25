@@ -6,6 +6,7 @@ import { eventFormSchema, rsvpFormSchema, titleCaseName } from "../validations";
 import { rsvpConfirmationEmail } from "../email/rsvp-confirmation";
 import { normalizeEmail } from "../host-access";
 import { cohostInviteEmail } from "../email/cohost-invite";
+import { rsvpReminderEmail } from "../email/rsvp-reminder";
 
 describe("normalizeUsPhone", () => {
   it("accepts common US formats", () => {
@@ -122,6 +123,29 @@ describe("rsvp confirmation email", () => {
     expect(mail.html).toContain("https://tiny-bash.com/i/abc?m=token");
     expect(mail.html).not.toContain("<script>");
     expect(mail.html).toContain("Alex &lt;host&gt;");
+  });
+});
+
+describe("rsvp reminder email", () => {
+  it("includes the invite and a private update link", () => {
+    const mail = rsvpReminderEmail({
+      parentName: "Alex <guest>",
+      eventTitle: "Mia’s party",
+      childName: "Mia",
+      startsAt: "2026-07-04T22:00:00.000Z",
+      endsAt: null,
+      timezone: "America/Los_Angeles",
+      venueName: "Park",
+      venueAddress: "1 Main St",
+      description: "",
+      inviteUrl: "https://tiny-bash.com/i/abc",
+      manageUrl: "https://tiny-bash.com/i/abc?m=token",
+    });
+    expect(mail.subject).toBe("Reminder: Mia’s party");
+    expect(mail.html).toContain("View the invite");
+    expect(mail.html).toContain("https://tiny-bash.com/i/abc?m=token");
+    expect(mail.html).toContain("Alex &lt;guest&gt;");
+    expect(mail.html).not.toContain("<guest>");
   });
 });
 

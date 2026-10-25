@@ -8,6 +8,7 @@ import { ArtworkGenerator } from "@/components/artwork-generator";
 import { EventActions } from "@/components/event-actions";
 import { GuestList } from "@/components/guest-list";
 import { CohostPanel } from "@/components/cohost-panel";
+import { RemindYesButton } from "@/components/remind-yes-button";
 
 export default async function EventDetailPage({
   params,
@@ -97,6 +98,11 @@ export default async function EventDetailPage({
           eventId={event.id}
           generations={event.artwork_generations}
           status={event.artwork_status}
+        />
+
+        <RemindYesButton
+          eventId={event.id}
+          count={guests.filter((g) => g.response === "yes" && g.email?.trim()).length}
         />
 
         <GuestList guests={guests} canView />
