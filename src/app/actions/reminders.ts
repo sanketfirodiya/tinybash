@@ -7,8 +7,10 @@ import { publicSiteUrl } from "@/lib/public-event";
 import { sendEmail } from "@/lib/email/send";
 import { rsvpReminderEmail } from "@/lib/email/rsvp-reminder";
 
+export type ReminderFailure = { email: string; error: string };
+
 export type ReminderResult =
-  | { ok: true; sent: number; failed: number }
+  | { ok: true; sent: number; failed: ReminderFailure[] }
   | { ok: false; error: string };
 
 export async function sendYesReminders(eventId: string): Promise<ReminderResult> {
@@ -47,9 +49,14 @@ export async function sendYesReminders(eventId: string): Promise<ReminderResult>
 
   const inviteUrl = `${publicSiteUrl()}/i/${event.share_slug}`;
   let sent = 0;
-  let failed = 0;
+  const failed: ReminderFailure[] = [];
 
-  for (const guest of guests) {
+  // Resend caps at 10 requests/sec — stay under it and retry once if we still hit it.
+  for (let i = 0; i < guests.length; i++) {
+    if (i > 0) await sleep(150);
+
+    const guest = guests[i]!;
+    const email = guest.email!.trim();
     const mail = rsvpReminderEmail({
       parentName: guest.parent_name,
       eventTitle: event.title,
@@ -63,19 +70,50 @@ export async function sendYesReminders(eventId: string): Promise<ReminderResult>
       inviteUrl,
       manageUrl: `${inviteUrl}?m=${guest.manage_token}`,
     });
-    const result = await sendEmail({
-      to: guest.email!,
+
+    let result = await sendEmail({
+      to: email,
       subject: mail.subject,
       html: mail.html,
       text: mail.text,
     });
-    if (result.sent) sent += 1;
-    else failed += 1;
+
+    if (!result.sent && isRateLimitError(result.error)) {
+      await sleep(1100);
+      result = await sendEmail({
+        to: email,
+        subject: mail.subject,
+        html: mail.html,
+        text: mail.text,
+      });
+    }
+
+    if (result.sent) {
+      sent += 1;
+    } else {
+      const reason = result.error ?? "Unknown send error";
+      console.error("[reminders] failed", { eventId, email, error: reason });
+      failed.push({ email, error: reason });
+    }
   }
 
   if (sent === 0) {
-    return { ok: false, error: "Couldn’t send reminder emails" };
+    const sample = failed[0]?.error;
+    return {
+      ok: false,
+      error: sample
+        ? `Couldn’t send reminder emails (${sample})`
+        : "Couldn’t send reminder emails",
+    };
   }
 
   return { ok: true, sent, failed };
+}
+
+function isRateLimitError(error?: string) {
+  return !!error && /rate limit/i.test(error);
+}
+
+function sleep(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
